@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Capacity Building and Preparedness Management System</title>
+
+  <!-- Leaflet for map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen">
+  <div class="login-box" id="loginBoxMain">
+    <h2>🌐 CBPMS Login</h2>
+    <input id="loginUser" placeholder="Enter username" />
+    <input id="loginPass" type="password" placeholder="Enter password" />
+    <button class="btn" id="loginBtn">Login</button>
+    <div class="register-link" id="showRegister">Register New User</div>
+    <p class="small" style="margin-top:12px;text-align:center;color:#666;">
+      Default Admin: <strong>Ekskendar25</strong> / <strong>admin2025</strong>
+    </p>
+  </div>
+
+  <div class="login-box hidden" id="registerBox">
+    <h2>📝 Register User</h2>
+    <input id="newUser" placeholder="Enter new username" />
+    <input id="newEmail" type="email" placeholder="Enter email (optional)" />
+    <button class="btn" id="registerBtn">Register</button>
+    <div class="register-link" id="backToLogin">Back to Login</div>
+    <p class="small" style="margin-top:8px;">Registered users can log in with password <strong>comm2025</strong></p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp">
+  <header>
+    <h1>🌐 Capacity Building and Preparedness Management System</h1>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <div class="top-alert" id="alertBanner" style="display:none">
+        <strong id="alertTitle">⚠️ EARLY WARNING</strong>
+        <span id="alertText">Severe weather alert.</span>
+      </div>
+      <div class="small">Status: <span id="sysStatus" style="color:#00c853;font-weight:600;">● Online</span></div>
+    </div>
+  </header>
+
+  <nav class="left">
+    <div class="menu">
+      <button class="active" data-section="home">🏠 Home</button>
+      <button data-section="prep">🛠️ Preparedness Tools</button>
+      <button data-section="manage">📊 Management Tool</button>
+      <button data-section="train">🎓 Training</button>
+      <button data-section="resources">📦 Resources</button>
+      <button data-section="alerts">⚠️ Early Warning Alerts</button>
+      <button data-section="map">🗺️ Mapping</button>
+    </div>
+    <hr style="margin:14px 0;border:none;border-top:1px dashed #dfe7f7;">
+    <div class="small" style="font-weight:600;margin-bottom:8px;">⚡ Quick Actions</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn" id="createAlertBtn">🚨 Create Alert</button>
+      <button class="btn ghost" id="reportIncidentBtn">📝 Report Incident</button>
+      <button class="btn ghost" id="refreshDataBtn">🔄 Refresh Data</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HOME SECTION -->
+    <div id="section-home" class="content-card section" style="display:block;">
+      <div class="section-title">📝 Report an Incident</div>
+      <form id="reportForm">
+        <label>Incident Type</label>
+        <select id="incType" required>
+          <option>Fire</option>
+          <option>Flood</option>
+          <option>Road accident</option>
+          <option>Medical emergency</option>
+          <option>Structural collapse</option>
+          <option>Landslide</option>
+          <option>Gas leak</option>
+          <option>Electrical hazard</option>
+          <option>Chemical spill</option>
+          <option>Other</option>
+        </select>
+        <label>Severity Level</label>
+        <select id="incSeverity" required>
+          <option>Low</option>
+          <option>Medium</option>
+          <option selected>High</option>
+          <option>Critical</option>
+        </select>
+        <label>Location/Area</label>
+        <input id="incArea" placeholder="E.g., Kapseret/Elgon View" required />
+        <label>Details (optional)</label>
+        <textarea id="incDetails" rows="3" placeholder="Describe the incident in detail..."></textarea>
+        <button type="submit" class="btn" style="margin-top:12px;">🚀 Submit Report</button>
+      </form>
+
+      <div class="content-card" style="margin-top:16px;">
+        <div class="section-title">📊 Live Monitoring Feed</div>
+        <div class="feed" id="monitorFeed">
+          <div class="small" style="text-align:center;padding:20px;color:#999;">
+            Loading incidents...
+          </div>
+        </div>
+        <div class="small" style="margin-top:8px;">Real-time list of reported incidents from the database.</div>
+      </div>
+
+      <div class="content-card" style="margin-top:16px;">
+        <div class="section-title">📈 Incident Statistics</div>
+        <div id="statsContainer">
+          <div class="stat-box">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total Incidents</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="statReported">0</div>
+            <div class="stat-label">Reported</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="statProgress">0</div>
+            <div class="stat-label">In Progress</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="statResolved">0</div>
+            <div class="stat-label">Resolved</div>
+          </div>
+          <div class="stat-box critical">
+            <div class="stat-value" id="statCritical">0</div>
+            <div class="stat-label">Critical</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREPAREDNESS TOOLS SECTION -->
+    <div id="section-prep" class="content-card section" style="display:none;">
+      <div class="section-title">🛠️ Preparedness Tools</div>
+      <div class="tool-grid">
+        <div class="tool-card">
+          <h3>🎒 Emergency Kit Checklist</h3>
+          <ul>
+            <li>✅ Water (1 gallon per person per day)</li>
+            <li>✅ Non-perishable food (3-day supply)</li>
+            <li>✅ Flashlight and extra batteries</li>
+            <li>✅ First aid kit</li>
+            <li>✅ Whistle to signal for help</li>
+            <li>✅ Dust mask or face covering</li>
+            <li>✅ Plastic sheeting and duct tape</li>
+            <li>✅ Moist towelettes and garbage bags</li>
+            <li>✅ Wrench or pliers</li>
+            <li>✅ Manual can opener</li>
+            <li>✅ Local maps</li>
+            <li>✅ Cell phone with chargers</li>
+          </ul>
+        </div>
+        <div class="tool-card">
+          <h3>👨‍👩‍👧‍👦 Family Emergency Plan</h3>
+          <ul>
+            <li>📞 Emergency contact numbers</li>
+            <li>🏥 Meeting locations (primary & secondary)</li>
+            <li>🚗 Evacuation routes</li>
+            <li>🏠 Safe room locations</li>
+            <li>📋 Important documents backup</li>
+            <li>🐕 Pet care arrangements</li>
+          </ul>
+          <button class="btn ghost">Create Family Plan</button>
+        </div>
+        <div class="tool-card">
+          <h3>🚪 Evacuation Routes</h3>
+          <p>Know your evacuation routes in advance:</p>
+          <ul>
+            <li>🛣️ Primary route: Main highway</li>
+            <li>🛤️ Secondary route: Alternative roads</li>
+            <li>🏢 Assembly points: County Hall, School Grounds</li>
+          </ul>
+          <button class="btn ghost">View Map Routes</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANAGEMENT TOOL SECTION -->
+    <div id="section-manage" class="content-card section" style="display:none;">
+      <div class="section-title">📊 Management Dashboard</div>
+      <p>Coordinate rescue operations, response logistics, and resource allocation.</p>
+      
+      <div class="management-grid">
+        <div class="mgmt-card">
+          <h3>🚑 Active Operations</h3>
+          <p class="big-number">3</p>
+          <button class="btn ghost">View Details</button>
+        </div>
+        <div class="mgmt-card">
+          <h3>👥 Response Teams</h3>
+          <p class="big-number">12</p>
+          <button class="btn ghost">Manage Teams</button>
+        </div>
+        <div class="mgmt-card">
+          <h3>📦 Resources Available</h3>
+          <p class="big-number">45</p>
+          <button class="btn ghost">View Inventory</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAINING SECTION -->
+    <div id="section-train" class="content-card section" style="display:none;">
+      <div class="section-title">🎓 Training & Awareness Programs</div>
+      <div class="training-list" id="trainingList">
+        <div class="training-item">
+          <h3>🩺 Basic First Aid</h3>
+          <p>Learn essential first aid techniques for emergencies</p>
+          <div class="training-meta">
+            <span>⏱️ 4 hours</span>
+            <span>👤 Dr. Sarah Kimani</span>
+            <span>📅 Feb 15, 2025</span>
+          </div>
+          <button class="btn ghost">Enroll Now</button>
+        </div>
+        <div class="training-item">
+          <h3>🔥 Fire Safety & Prevention</h3>
+          <p>Understanding fire hazards and prevention methods</p>
+          <div class="training-meta">
+            <span>⏱️ 3 hours</span>
+            <span>👤 John Mwangi</span>
+            <span>📅 Feb 20, 2025</span>
+          </div>
+          <button class="btn ghost">Enroll Now</button>
+        </div>
+        <div class="training-item">
+          <h3>🚪 Emergency Evacuation Procedures</h3>
+          <p>Safe evacuation planning and execution</p>
+          <div class="training-meta">
+            <span>⏱️ 2 hours</span>
+            <span>👤 Grace Achieng</span>
+            <span>📅 Mar 1, 2025</span>
+          </div>
+          <button class="btn ghost">Enroll Now</button>
+        </div>
+        <div class="training-item">
+          <h3>❤️ CPR Certification Course</h3>
+          <p>Hands-on CPR training and certification</p>
+          <div class="training-meta">
+            <span>⏱️ 6 hours</span>
+            <span>👤 Dr. Peter Omondi</span>
+            <span>📅 Mar 10, 2025</span>
+          </div>
+          <button class="btn ghost">Enroll Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESOURCES SECTION -->
+    <div id="section-resources" class="content-card section" style="display:none;">
+      <div class="section-title">📦 Emergency Resources</div>
+      <div class="resource-grid" id="resourceGrid">
+        <div class="resource-card">
+          <div class="resource-icon">🚑</div>
+          <h3>Ambulances</h3>
+          <p><strong>Location:</strong> Eldoret CBD</p>
+          <p><strong>Contact:</strong> +254712345678</p>
+          <span class="status-badge available">Available</span>
+        </div>
+        <div class="resource-card">
+          <div class="resource-icon">🚒</div>
+          <h3>Fire Trucks</h3>
+          <p><strong>Location:</strong> Kapseret</p>
+          <p><strong>Contact:</strong> +254723456789</p>
+          <span class="status-badge available">Available</span>
+        </div>
+        <div class="resource-card">
+          <div class="resource-icon">🆘</div>
+          <h3>Rescue Teams</h3>
+          <p><strong>Location:</strong> Elgon View</p>
+          <p><strong>Contact:</strong> +254734567890</p>
+          <span class="status-badge available">Available</span>
+        </div>
+        <div class="resource-card">
+          <div class="resource-icon">🏥</div>
+          <h3>Emergency Centers</h3>
+          <p><strong>Location:</strong> Pioneer</p>
+          <p><strong>Contact:</strong> +254745678901</p>
+          <span class="status-badge available">Available</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS SECTION -->
+    <div id="section-alerts" class="content-card section" style="display:none;">
+      <div class="section-title">⚠️ Early Warning Alerts</div>
+      <div id="alertsList">
+        <div class="small" style="text-align:center;padding:20px;color:#999;">
+          Loading alerts...
+        </div>
+      </div>
+    </div>
+
+    <!-- MAP SECTION -->
+    <div id="section-map" class="content-card section" style="display:none;">
+      <div class="section-title">🗺️ Interactive Incident Map</div>
+      <div id="mapWrap"><div id="map"></div></div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button class="btn ghost" id="centerMapBtn">📍 Center Map</button>
+        <button class="btn ghost" id="clearMarkersBtn">🗑️ Clear Markers</button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="right">
+    <div class="content-card">
+      <div class="section-title">👤 User Profile</div>
+      <div id="userStatus" class="small">Loading...</div>
+      <div id="userRole" class="small" style="margin-top:8px;font-weight:600;"></div>
+      <button class="btn" id="logoutBtn" style="margin-top:12px;width:100%;">🚪 Logout</button>
+    </div>
+
+    <div class="content-card" style="margin-top:16px;">
+      <div class="section-title">📞 Emergency Contacts</div>
+      <div class="emergency-contact">
+        <strong>🚨 Emergency Services</strong>
+        <p>999 / 112</p>
+      </div>
+      <div class="emergency-contact">
+        <strong>🚑 Ambulance</strong>
+        <p>+254-700-395-395</p>
+      </div>
+      <div class="emergency-contact">
+        <strong>🚒 Fire Department</strong>
+        <p>+254-020-222-1122</p>
+      </div>
+      <div class="emergency-contact">
+        <strong>👮 Police</strong>
+        <p>999</p>
+      </div>
+    </div>
+
+    <div class="content-card" style="margin-top:16px;">
+      <div class="section-title">ℹ️ System Info</div>
+      <div class="small">
+        <p><strong>Version:</strong> 1.0.0</p>
+        <p><strong>Last Update:</strong> <span id="lastUpdate">-</span></p>
+        <p><strong>Server:</strong> <span id="serverStatus">Checking...</span></p>
+      </div>
+    </div>
+  </aside>
+
+  <footer>
+    © 2025 Capacity Building and Preparedness Management System (CBPMS) — Disaster Preparedness and Management | All Rights Reserved
+  </footer>
+</div>
+
+<script src="/js/main.js"></script>
+</body>
+</html>
